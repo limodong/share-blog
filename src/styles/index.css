@@ -1,0 +1,210 @@
+/* ==========================================================================
+   主题变量 —— 与原站 yayujs.com 完全一致的取值
+   ========================================================================== */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* 亮色主题 */
+  --page-bg: #f3efff;
+  --side-bg: #f6f7ff;
+  --content-bg: #fff;
+  --title: #000;
+  --text: #0d0d0d;
+  --text-secondary: #aab0c0;
+  --primary: #3b3eff;
+  --btn-plain-bg: #e9ecfe;
+  --hilight-color: #3b3eff;
+  --side-border: #eeefff;
+  --content-border: #f7f7ff;
+  --nav-border-color: #eaeaea;
+  --index-location: #354677;
+  --side-about-icon: #9498cd;
+  --side-about-text: #44507b;
+}
+
+:root[data-theme='dark'] {
+  --page-bg: #080e12;
+  --side-bg: #111324;
+  --content-bg: #161829;
+  --title: #dedede;
+  --text: #a5a9c3;
+  --text-secondary: #aab0bf;
+  --primary: #2b48ff;
+  --btn-plain-bg: #292c45;
+  --hilight-color: #7786e7;
+  --side-border: #1e2036;
+  --content-border: #1e2036;
+  --nav-border-color: #0d0f1e;
+  --index-location: #a5a9c3;
+  --side-about-icon: #8c92b3;
+  --side-about-text: #5b5f80;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+    border-width: 0;
+    border-style: solid;
+    border-color: #e5e7eb;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    font-size: 100%;
+    font-family: eafont, HarmonyOS_M, 'PingFang SC', 'Hiragino Sans GB',
+      'Microsoft YaHei', STHeiti, 'WenQuanYi Micro Hei', Helvetica, Arial,
+      sans-serif;
+    background-color: var(--page-bg);
+    color: var(--text);
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-size: inherit;
+    font-weight: inherit;
+    margin: 0;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  ul,
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  button {
+    font-family: inherit;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  img {
+    display: block;
+    max-width: 100%;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  b,
+  strong {
+    font-weight: bolder;
+  }
+}
+
+@layer components {
+  /* 内容卡片 */
+  .card-base {
+    border-radius: 0.75rem;
+    background-color: var(--content-bg);
+    border: 1px solid var(--content-border);
+  }
+
+  /* 时间轴虚线 */
+  .dash-line::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 1px dashed var(--hilight-color);
+    opacity: 0.35;
+  }
+
+  /* 卡片内的常规正文 —— 淡白文字 */
+  .text-75 {
+    color: color-mix(in srgb, var(--text) 78%, transparent);
+  }
+
+  /* 卡片内的次要文字 —— 淡灰文字 */
+  .text-50 {
+    color: color-mix(in srgb, var(--text) 45%, transparent);
+  }
+
+  /* 首页动态描述 */
+  .index-desc a {
+    color: var(--hilight-color);
+  }
+
+  .index-desc a:hover {
+    text-decoration: underline;
+  }
+
+  /* 点赞按钮 */
+  .favor-btn {
+    transition: color 0.2s ease;
+  }
+
+  .favor-btn:hover,
+  .favor-btn.is-active {
+    color: var(--hilight-color);
+  }
+
+  /* 移动端底部导航 */
+  .footer-nav {
+    padding-bottom: 0.5rem;
+    border-top: 1px solid var(--nav-border-color);
+  }
+
+  @supports (padding-bottom: constant(safe-area-inset-bottom)) {
+    .footer-nav {
+      padding-bottom: calc(0.5rem + constant(safe-area-inset-bottom));
+    }
+  }
+
+  @supports (padding-bottom: env(safe-area-inset-bottom)) {
+    .footer-nav {
+      padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+    }
+  }
+}
+
+/* 滚动条美化（原站同为细滚动条） */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--text-secondary);
+  border-radius: 3px;
+  opacity: 0.4;
+}
+
+::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+/* 路由切换动画 */
+.fade-enter-active {
+  transition: opacity 0.18s ease;
+}
+
+.fade-enter-from {
+  opacity: 0;
+}
+
+/* 兜底：动画结束后绝不允许残留透明 */
+.route-fade-root {
+  opacity: 1;
+}

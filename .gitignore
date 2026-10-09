@@ -1,0 +1,8 @@
+node_modules
+dist
+dist-ssr
+*.local
+.vite
+.vite.log
+.DS_Store
+*.tsbuildinfo
