@@ -81,8 +81,16 @@ export interface Post {
   date: string
   /** 所属分类 slug */
   category: string
-  /** 外链地址 */
-  link: string
+  /**
+   * 引用链接（可选）
+   * 转载 / 引用来源地址；原创文章可留空。
+   */
+  link?: string
+  /**
+   * 文章正文（可选）
+   * 由后台富文本编辑器产出的 HTML 片段，原创文章正文。
+   */
+  content?: string
   /** 摘要（后台维护用） */
   summary?: string
   /** 发布状态，缺省视为已发布 */

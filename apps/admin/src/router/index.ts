@@ -27,6 +27,26 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '文章管理' },
       },
       {
+        path: 'posts/new',
+        name: 'post-create',
+        component: () => import('@/views/PostEditView.vue'),
+        meta: {
+          title: '新增文章',
+          activeMenu: 'posts',
+          parent: { title: '文章管理', path: '/posts' },
+        },
+      },
+      {
+        path: 'posts/:id/edit',
+        name: 'post-edit',
+        component: () => import('@/views/PostEditView.vue'),
+        meta: {
+          title: '编辑文章',
+          activeMenu: 'posts',
+          parent: { title: '文章管理', path: '/posts' },
+        },
+      },
+      {
         path: 'moments',
         name: 'moments',
         component: () => import('@/views/MomentListView.vue'),

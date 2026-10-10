@@ -49,8 +49,9 @@ defineProps<{ groups: PostGroup[] }>()
             />
           </div>
 
-          <!-- 标题 -->
+          <!-- 标题（无引用链接时退化为纯文本） -->
           <a
+            v-if="post.link"
             :href="post.link"
             :aria-label="post.title"
             target="_blank"
@@ -60,9 +61,16 @@ defineProps<{ groups: PostGroup[] }>()
           >
             {{ post.title }}
           </a>
+          <span
+            v-else
+            :title="post.title"
+            class="w-[70%] overflow-hidden overflow-ellipsis whitespace-nowrap pr-8 text-left text-sm font-bold text-75 transition-all duration-200 group-hover:translate-x-1 md:max-w-full md:w-[70%]"
+          >
+            {{ post.title }}
+          </span>
 
           <!-- 外链图标 -->
-          <div class="hidden justify-start gap-4 md:flex md:w-[10%]">
+          <div v-if="post.link" class="hidden justify-start gap-4 md:flex md:w-[10%]">
             <a
               :href="post.link"
               target="_blank"

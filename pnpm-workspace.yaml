@@ -10,3 +10,5 @@ allowBuilds:
   vue-demi: true
   core-js: true
   esbuild: false
+  # es5-ext（wangEditor 间接依赖）的 postinstall 只打印捐赠提示，可安全跳过
+  es5-ext: false

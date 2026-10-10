@@ -31,7 +31,10 @@ export interface PostPayload {
   title: string
   date: string
   category: string
-  link: string
+  /** 引用链接（选填） */
+  link?: string
+  /** 文章正文，富文本 HTML（选填） */
+  content?: string
   summary?: string
   status?: ContentStatus
   views?: number
@@ -100,10 +103,12 @@ export const postApi = {
     const db = load()
 
     const filtered = sortByDateDesc(db.posts).filter((item) => {
+      const kw = keyword.toLowerCase()
       const matchKeyword =
         !keyword ||
-        item.title.toLowerCase().includes(keyword.toLowerCase()) ||
-        item.link.toLowerCase().includes(keyword.toLowerCase())
+        item.title.toLowerCase().includes(kw) ||
+        (item.link ?? '').toLowerCase().includes(kw) ||
+        (item.summary ?? '').toLowerCase().includes(kw)
       const matchCategory = !category || item.category === category
       const matchStatus = !status || item.status === status
       return matchKeyword && matchCategory && matchStatus
@@ -115,6 +120,14 @@ export const postApi = {
   /** 全量列表（展示端 / 导出用） */
   async all(): Promise<Post[]> {
     return delay(sortByDateDesc(load().posts))
+  },
+
+  /** 单条详情（编辑页回填用） */
+  async get(id: number): Promise<Post> {
+    const db = load()
+    const found = db.posts.find((item) => item.id === id)
+    if (!found) throw new Error(`文章不存在：${id}`)
+    return delay(found)
   },
 
   async create(payload: PostPayload): Promise<Post> {

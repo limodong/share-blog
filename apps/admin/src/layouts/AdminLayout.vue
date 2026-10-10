@@ -24,8 +24,12 @@ const menuItems = [
   { key: 'categories', label: '分类管理', path: '/categories', icon: AppstoreOutlined },
 ]
 
-const selectedKeys = computed(() => [String(route.name ?? '')])
+const selectedKeys = computed(() => [String(route.meta.activeMenu ?? route.name ?? '')])
 const currentTitle = computed(() => (route.meta.title as string | undefined) ?? '')
+/** 二级页面（如新增/编辑文章）的父级面包屑 */
+const parentCrumb = computed(
+  () => (route.meta.parent as { title: string; path: string } | undefined) ?? null,
+)
 
 function handleMenuClick({ key }: { key: string | number }): void {
   const target = menuItems.find((item) => item.key === key)
@@ -77,6 +81,9 @@ function handleLogout(): void {
           <menu-fold-outlined v-else class="trigger" @click="collapsed = true" />
           <a-breadcrumb>
             <a-breadcrumb-item>首页</a-breadcrumb-item>
+            <a-breadcrumb-item v-if="parentCrumb">
+              <router-link :to="parentCrumb.path">{{ parentCrumb.title }}</router-link>
+            </a-breadcrumb-item>
             <a-breadcrumb-item>{{ currentTitle }}</a-breadcrumb-item>
           </a-breadcrumb>
         </div>

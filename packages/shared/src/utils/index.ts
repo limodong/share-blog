@@ -77,3 +77,40 @@ export function clone<T>(value: T): T {
   if (typeof structuredClone === 'function') return structuredClone(value)
   return JSON.parse(JSON.stringify(value)) as T
 }
+
+/**
+ * 判断富文本 HTML 是否为空。
+ * 富文本编辑器在「有内容但没打字」时会产出 `<p><br></p>` 之类的占位，
+ * 这里剥掉标签后判断，同时保留纯媒体（图片 / 视频 / 表格）也算有内容。
+ */
+export function isRichTextEmpty(html?: string | null): boolean {
+  if (!html) return true
+
+  const text = html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;|&#160;/gi, '')
+    .replace(/\s+/g, '')
+
+  if (text.length > 0) return false
+
+  // 无文字但含媒体元素，视为有内容
+  return !/<(img|video|iframe|audio|table|hr)\b/i.test(html)
+}
+
+/** 富文本 HTML 转纯文本（列表摘要 / 字数统计用） */
+export function richTextToPlainText(html?: string | null): string {
+  if (!html) return ''
+  return html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<\/(p|div|h[1-6]|li|tr|blockquote)>/gi, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
