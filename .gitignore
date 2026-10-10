@@ -1,8 +1,27 @@
+# dependencies
 node_modules
+.pnpm-store
+
+# monorepo 迁移遗留的旧 npm 依赖目录（已废弃，可手动删除）
+node_modules_npm_old
+
+# build output
 dist
 dist-ssr
 *.local
 .vite
 .vite.log
-.DS_Store
+
+# type check cache
 *.tsbuildinfo
+
+# logs
+pnpm-debug.log*
+npm-debug.log*
+yarn-error.log*
+
+# editor / os
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json

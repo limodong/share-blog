@@ -1,0 +1,44 @@
+import { computed, ref } from 'vue'
+import { defineStore } from 'pinia'
+import { authApi } from '@blog/shared'
+import type { AdminUser } from '@blog/shared'
+
+const TOKEN_KEY = 'blog_admin_token'
+const USER_KEY = 'blog_admin_user'
+
+function readUser(): AdminUser | null {
+  try {
+    const raw = localStorage.getItem(USER_KEY)
+    return raw ? (JSON.parse(raw) as AdminUser) : null
+  } catch {
+    return null
+  }
+}
+
+export const useAuthStore = defineStore('auth', () => {
+  const user = ref<AdminUser | null>(readUser())
+  const token = ref<string>(localStorage.getItem(TOKEN_KEY) ?? '')
+
+  const isLoggedIn = computed(() => Boolean(token.value))
+  const nickname = computed(() => user.value?.nickname ?? '未登录')
+
+  /** 登录（演示账号：admin / admin123） */
+  async function login(username: string, password: string): Promise<AdminUser> {
+    const result = await authApi.login(username, password)
+    user.value = result
+    token.value = result.token ?? ''
+    localStorage.setItem(TOKEN_KEY, token.value)
+    localStorage.setItem(USER_KEY, JSON.stringify(result))
+    return result
+  }
+
+  /** 退出登录 */
+  function logout(): void {
+    user.value = null
+    token.value = ''
+    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(USER_KEY)
+  }
+
+  return { user, token, isLoggedIn, nickname, login, logout }
+})

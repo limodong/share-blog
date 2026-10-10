@@ -1,29 +1,22 @@
 {
-  "name": "yayu-blog-clone",
+  "name": "share-blog",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "冴羽的博客复刻版 - Vue 3 + Vite + TypeScript + Pinia + Vue Router + Tailwind CSS / UnoCSS",
+  "description": "李末动的博客 —— pnpm monorepo（展示端 apps/web + 管理后台 apps/admin + 共享包 packages/shared）",
+  "packageManager": "pnpm@12.10.1",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
-    "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
-    "preview": "vite preview",
-    "typecheck": "vue-tsc --noEmit"
-  },
-  "dependencies": {
-    "pinia": "^2.2.6",
-    "vue": "^3.5.13",
-    "vue-router": "^4.4.5"
-  },
-  "devDependencies": {
-    "@vitejs/plugin-vue": "^5.2.1",
-    "@vue/tsconfig": "^0.5.1",
-    "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.49",
-    "tailwindcss": "^3.4.17",
-    "typescript": "^5.6.3",
-    "unocss": "^0.65.4",
-    "vite": "^5.4.11",
-    "vue-tsc": "^2.1.10"
+    "dev": "pnpm --filter \"./apps/*\" --parallel dev",
+    "dev:web": "pnpm --filter @blog/web dev",
+    "dev:admin": "pnpm --filter @blog/admin dev",
+    "build": "pnpm --filter \"./apps/*\" build",
+    "build:web": "pnpm --filter @blog/web build",
+    "build:admin": "pnpm --filter @blog/admin build",
+    "preview:web": "pnpm --filter @blog/web preview",
+    "preview:admin": "pnpm --filter @blog/admin preview",
+    "typecheck": "pnpm -r typecheck"
   }
 }
