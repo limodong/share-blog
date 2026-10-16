@@ -14,6 +14,10 @@ export default defineConfig(({ command, mode }) => {
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
+        // 注意：更具体的路径必须排在前面，否则会被 '@blog/shared' 前缀先命中
+        '@blog/shared/styles': fileURLToPath(
+          new URL('../../packages/shared/src/styles', import.meta.url),
+        ),
         '@blog/shared': fileURLToPath(
           new URL('../../packages/shared/src/index.ts', import.meta.url),
         ),

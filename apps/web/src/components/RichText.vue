@@ -4,16 +4,15 @@ import { computed } from 'vue'
 /**
  * 轻量富文本渲染：支持
  *  - **加粗**
- *  - [文本](链接)
+ *  - [文本](链接) —— 仅取显示文本，不渲染为可点击链接
  *  - 换行
  * 仅用于展示站点自身数据，不涉及外部输入。
  */
 const props = defineProps<{ text: string }>()
 
 interface Segment {
-  type: 'text' | 'bold' | 'link' | 'br'
+  type: 'text' | 'bold' | 'br'
   value: string
-  href?: string
 }
 
 const segments = computed<Segment[]>(() => {
@@ -27,8 +26,9 @@ const segments = computed<Segment[]>(() => {
     if (match.index > last) {
       result.push({ type: 'text', value: props.text.slice(last, match.index) })
     }
-    if (match[1] && match[2]) {
-      result.push({ type: 'link', value: match[1], href: match[2] })
+    if (match[1]) {
+      // 链接语法降级为纯文本，仅保留显示文案
+      result.push({ type: 'text', value: match[1] })
     } else if (match[3]) {
       result.push({ type: 'bold', value: match[3] })
     } else {
@@ -51,14 +51,6 @@ const segments = computed<Segment[]>(() => {
       <strong v-else-if="seg.type === 'bold'" class="font-bold text-[var(--title)]">
         {{ seg.value }}
       </strong>
-      <a
-        v-else-if="seg.type === 'link'"
-        :href="seg.href"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        {{ seg.value }}
-      </a>
       <span v-else>{{ seg.value }}</span>
     </template>
   </p>

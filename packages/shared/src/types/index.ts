@@ -6,15 +6,9 @@
 export type IconName =
   | 'home'
   | 'order'
-  | 'vip'
   | 'life'
-  | 'translate'
-  | 'people'
-  | 'heart'
   | 'favor'
   | 'location'
-  | 'link'
-  | 'arrow'
   | 'sun'
   | 'moon'
   | 'search'
@@ -82,11 +76,6 @@ export interface Post {
   /** 所属分类 slug */
   category: string
   /**
-   * 引用链接（可选）
-   * 转载 / 引用来源地址；原创文章可留空。
-   */
-  link?: string
-  /**
    * 文章正文（可选）
    * 由后台富文本编辑器产出的 HTML 片段，原创文章正文。
    */
@@ -105,13 +94,6 @@ export interface Post {
 export interface PostGroup {
   year: string
   posts: Post[]
-}
-
-/** 左侧边栏的平台成就 */
-export interface PlatformStat {
-  label: string
-  link?: string
-  icon: IconName
 }
 
 /** 统一响应结构 */

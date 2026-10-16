@@ -40,8 +40,8 @@ function openSite(): void {
   window.open(import.meta.env.VITE_SITE_URL ?? 'http://localhost:5173', '_blank')
 }
 
-function handleLogout(): void {
-  auth.logout()
+async function handleLogout(): Promise<void> {
+  await auth.logout()
   router.push({ name: 'login' })
 }
 </script>

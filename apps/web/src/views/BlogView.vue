@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import { useBlogStore } from '@/stores/blog'
@@ -9,7 +9,7 @@ import PostTimeline from '@/components/PostTimeline.vue'
 
 const route = useRoute()
 const blog = useBlogStore()
-const { activeCategory, groupedPosts, hasMore, filteredPosts } = storeToRefs(blog)
+const { activeCategory, groupedPosts, hasMore, filteredPosts, loading, error } = storeToRefs(blog)
 
 /** 支持 /blog/:slug 直接定位到某个分类 */
 watch(
@@ -23,6 +23,10 @@ watch(
 const currentName = computed(
   () => categories.find((c) => c.slug === activeCategory.value)?.name ?? '全部',
 )
+
+onMounted(() => {
+  blog.fetchPosts()
+})
 </script>
 
 <template>
@@ -53,14 +57,25 @@ const currentName = computed(
       </li>
     </ul>
 
+    <!-- 加载中 -->
+    <p v-if="loading" class="py-16 text-center text-sm text-[var(--text-secondary)]">
+      加载中…
+    </p>
+
+    <!-- 加载失败 -->
+    <p v-else-if="error" class="py-16 text-center text-sm text-[var(--text-secondary)]">
+      {{ error }}
+      <button type="button" class="ml-2 underline" @click="blog.fetchPosts(true)">重试</button>
+    </p>
+
     <!-- 时间轴 -->
-    <PostTimeline v-if="filteredPosts.length" :groups="groupedPosts" />
+    <PostTimeline v-else-if="filteredPosts.length" :groups="groupedPosts" />
 
     <p v-else class="py-16 text-center text-sm text-[var(--text-secondary)]">
       「{{ currentName }}」下暂无文章
     </p>
 
-    <div v-if="hasMore" class="py-8 text-center">
+    <div v-if="!loading && hasMore" class="py-8 text-center">
       <button
         type="button"
         class="rounded-lg bg-[var(--btn-plain-bg)] px-6 py-2 text-sm text-[var(--hilight-color)] transition hover:opacity-80"

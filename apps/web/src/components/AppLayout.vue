@@ -27,9 +27,7 @@ const title = computed(() => {
   <FooterNav />
 
   <footer class="footer bg-[var(--page-bg)] py-4 text-center text-sm text-[#7e85ad]">
-    <a href="https://beian.miit.gov.cn/#/Integrated/index" target="_blank" rel="noopener">
-      鄂ICP备2026055824号
-    </a>
+    <span>鄂ICP备2026055824号</span>
     <span class="mx-2">·</span>
     <span>{{ title }}</span>
   </footer>

@@ -34,7 +34,8 @@ configureApi({
 // 登录态失效：清理本地登录信息并回到登录页
 setUnauthorizedHandler(() => {
   const auth = useAuthStore()
-  auth.logout()
+  // token 已失效，无需再调登出接口，直接清本地状态
+  auth.clear()
 
   const current = router.currentRoute.value
   if (current.name !== 'login') {

@@ -1,0 +1,417 @@
+/* ==========================================================================
+   博客正文排版 —— 后台实时预览 与 展示端文章详情页 共用
+   --------------------------------------------------------------------------
+   设计约定：
+   1. 颜色全部走 CSS 变量，因此天然支持明暗主题；
+   2. 所有尺寸 / 间距显式声明，不依赖宿主环境的 reset
+      （展示端有 Tailwind preflight，后台没有，两端 reset 不同）；
+   3. `.blog-theme` 负责提供博客主题变量，`.blog-article` 只负责排版，
+      两者组合使用：<div class="blog-theme blog-article">…</div>
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   主题变量 —— 取值与 apps/web/src/styles/index.css 的 :root 保持一致
+   -------------------------------------------------------------------------- */
+
+.blog-theme {
+  --page-bg: #f3efff;
+  --side-bg: #f6f7ff;
+  --content-bg: #fff;
+  --title: #000;
+  --text: #0d0d0d;
+  --text-secondary: #aab0c0;
+  --primary: #3b3eff;
+  --btn-plain-bg: #e9ecfe;
+  --hilight-color: #3b3eff;
+  --side-border: #eeefff;
+  --content-border: #f7f7ff;
+
+  /* 正文内的分隔线 / 表格边框 */
+  --article-border: #e8eaf2;
+
+  /* 代码块 */
+  --code-bg: #f6f8fa;
+  --code-text: #24292f;
+  --code-comment: #6e7781;
+  --code-keyword: #cf222e;
+  --code-string: #0a3069;
+  --code-number: #0550ae;
+  --code-function: #8250df;
+  --code-tag: #116329;
+  --code-punct: #57606a;
+  --code-deleted: #82071e;
+  --code-inserted: #116329;
+}
+
+.blog-theme[data-blog-theme='dark'] {
+  --page-bg: #080e12;
+  --side-bg: #111324;
+  --content-bg: #161829;
+  --title: #dedede;
+  --text: #a5a9c3;
+  --text-secondary: #aab0bf;
+  --primary: #2b48ff;
+  --btn-plain-bg: #292c45;
+  --hilight-color: #7786e7;
+  --side-border: #1e2036;
+  --content-border: #1e2036;
+
+  --article-border: #2a2d45;
+
+  --code-bg: #0d1117;
+  --code-text: #c9d1d9;
+  --code-comment: #8b949e;
+  --code-keyword: #ff7b72;
+  --code-string: #a5d6ff;
+  --code-number: #79c0ff;
+  --code-function: #d2a8ff;
+  --code-tag: #7ee787;
+  --code-punct: #c9d1d9;
+  --code-deleted: #ffdcd7;
+  --code-inserted: #aff5b4;
+}
+
+/* --------------------------------------------------------------------------
+   正文排版
+   -------------------------------------------------------------------------- */
+
+.blog-article {
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--text);
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.blog-article > *:first-child {
+  margin-top: 0;
+}
+
+.blog-article > *:last-child {
+  margin-bottom: 0;
+}
+
+/* ------------------------------ 段落 / 标题 ------------------------------ */
+
+.blog-article p {
+  margin: 0 0 16px;
+}
+
+.blog-article h1,
+.blog-article h2,
+.blog-article h3,
+.blog-article h4,
+.blog-article h5,
+.blog-article h6 {
+  margin: 30px 0 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--title);
+}
+
+.blog-article h1 {
+  font-size: 26px;
+}
+
+.blog-article h2 {
+  font-size: 23px;
+}
+
+.blog-article h3 {
+  font-size: 20px;
+}
+
+.blog-article h4 {
+  font-size: 18px;
+}
+
+.blog-article h5 {
+  font-size: 16px;
+}
+
+.blog-article h6 {
+  font-size: 15px;
+  color: var(--text);
+}
+
+/* -------------------------------- 行内元素 -------------------------------- */
+
+.blog-article a {
+  color: var(--hilight-color);
+  text-decoration: none;
+}
+
+.blog-article a:hover {
+  text-decoration: underline;
+}
+
+.blog-article strong,
+.blog-article b {
+  font-weight: 600;
+  color: var(--title);
+}
+
+.blog-article em,
+.blog-article i {
+  font-style: italic;
+}
+
+.blog-article u {
+  text-decoration: underline;
+}
+
+.blog-article s,
+.blog-article del {
+  text-decoration: line-through;
+}
+
+.blog-article sup {
+  font-size: 0.75em;
+  vertical-align: super;
+}
+
+.blog-article sub {
+  font-size: 0.75em;
+  vertical-align: sub;
+}
+
+/* 行内代码（代码块内的 code 另行处理） */
+.blog-article :not(pre) > code {
+  padding: 2px 6px;
+  font-family: var(--font-mono, ui-monospace), SFMono-Regular, Menlo, Consolas,
+    'Liberation Mono', monospace;
+  font-size: 0.88em;
+  color: var(--title);
+  background: var(--btn-plain-bg);
+  border-radius: 4px;
+}
+
+/* -------------------------------- 列表 -------------------------------- */
+
+.blog-article ul,
+.blog-article ol {
+  margin: 0 0 16px;
+  padding-left: 26px;
+}
+
+.blog-article ul {
+  list-style: disc;
+}
+
+.blog-article ol {
+  list-style: decimal;
+}
+
+.blog-article li {
+  margin: 4px 0;
+}
+
+.blog-article li > ul,
+.blog-article li > ol {
+  margin: 4px 0 0;
+}
+
+/* wangEditor 待办列表 */
+.blog-article ul.w-e-todo {
+  padding-left: 0;
+  list-style: none;
+}
+
+.blog-article ul.w-e-todo li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.blog-article ul.w-e-todo li > input[type='checkbox'],
+.blog-article ul.w-e-todo li input[type='checkbox'] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 5px 0 0;
+  accent-color: var(--hilight-color);
+}
+
+/* -------------------------------- 引用 -------------------------------- */
+
+.blog-article blockquote {
+  margin: 16px 0;
+  padding: 10px 16px;
+  color: var(--text);
+  background: var(--btn-plain-bg);
+  border-left: 3px solid var(--hilight-color);
+  border-radius: 0 6px 6px 0;
+}
+
+.blog-article blockquote > *:last-child {
+  margin-bottom: 0;
+}
+
+/* ------------------------------ 代码块 ------------------------------ */
+
+.blog-article pre {
+  margin: 16px 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: var(--font-mono, ui-monospace), SFMono-Regular, Menlo, Consolas,
+    'Liberation Mono', monospace;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--code-text);
+  background: var(--code-bg);
+  border: 1px solid var(--article-border);
+  border-radius: 8px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.blog-article pre > code {
+  display: block;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border-radius: 0;
+  white-space: pre;
+}
+
+/* ------------------------------ 图片 / 媒体 ------------------------------ */
+
+.blog-article img {
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0;
+  border-radius: 8px;
+}
+
+.blog-article a > img {
+  margin: 0;
+}
+
+.blog-article figure {
+  margin: 16px 0;
+}
+
+/* ------------------------------ 表格 ------------------------------ */
+
+.blog-article table {
+  width: 100%;
+  max-width: 100%;
+  margin: 16px 0;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  table-layout: auto;
+}
+
+.blog-article th,
+.blog-article td {
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid var(--article-border);
+  word-break: break-word;
+}
+
+.blog-article th {
+  font-weight: 600;
+  color: var(--title);
+  background: var(--btn-plain-bg);
+}
+
+/* ------------------------------ 分隔线 ------------------------------ */
+
+.blog-article hr {
+  height: 1px;
+  margin: 24px 0;
+  background: var(--article-border);
+  border: none;
+}
+
+/* ------------------------------ 空状态 ------------------------------ */
+
+.blog-article__empty {
+  padding: 40px 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+/* --------------------------------------------------------------------------
+   Prism 代码高亮配色
+   只在这里定义 token 颜色，不引 prism 自带主题，明暗随主题变量走
+   -------------------------------------------------------------------------- */
+
+.blog-article .token.comment,
+.blog-article .token.prolog,
+.blog-article .token.doctype,
+.blog-article .token.cdata {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.blog-article .token.punctuation {
+  color: var(--code-punct);
+}
+
+.blog-article .token.property,
+.blog-article .token.tag,
+.blog-article .token.boolean,
+.blog-article .token.constant,
+.blog-article .token.symbol,
+.blog-article .token.deleted {
+  color: var(--code-tag);
+}
+
+.blog-article .token.number {
+  color: var(--code-number);
+}
+
+.blog-article .token.selector,
+.blog-article .token.attr-name,
+.blog-article .token.string,
+.blog-article .token.char,
+.blog-article .token.builtin,
+.blog-article .token.inserted {
+  color: var(--code-string);
+}
+
+.blog-article .token.operator,
+.blog-article .token.entity,
+.blog-article .token.url,
+.blog-article .language-css .token.string,
+.blog-article .style .token.string {
+  color: var(--code-text);
+}
+
+.blog-article .token.atrule,
+.blog-article .token.attr-value,
+.blog-article .token.keyword {
+  color: var(--code-keyword);
+}
+
+.blog-article .token.function,
+.blog-article .token.class-name {
+  color: var(--code-function);
+}
+
+.blog-article .token.regex,
+.blog-article .token.important,
+.blog-article .token.variable {
+  color: var(--code-number);
+}
+
+.blog-article .token.deleted {
+  color: var(--code-deleted);
+}
+
+.blog-article .token.inserted {
+  color: var(--code-inserted);
+}
+
+.blog-article .token.important,
+.blog-article .token.bold {
+  font-weight: 600;
+}
+
+.blog-article .token.italic {
+  font-style: italic;
+}

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { PostGroup } from '@blog/shared'
-import AppIcon from './AppIcon.vue'
 
 defineProps<{ groups: PostGroup[] }>()
 </script>
@@ -26,13 +25,14 @@ defineProps<{ groups: PostGroup[] }>()
         </div>
       </div>
 
-      <!-- 文章行 -->
-      <div
+      <!-- 文章行（点击进入详情页） -->
+      <RouterLink
         v-for="post in group.posts"
         :key="post.id"
-        class="group relative h-10 w-full rounded-lg transition hover:bg-[var(--btn-plain-bg)]"
+        :to="`/blog/post/${post.id}`"
+        class="group relative flex h-10 w-full items-center rounded-lg transition hover:bg-[var(--btn-plain-bg)]"
       >
-        <div class="flex h-full flex-row items-center justify-start">
+        <div class="flex h-full w-full flex-row items-center justify-start">
           <!-- 月-日 -->
           <div
             class="w-[15%] text-right text-sm text-[var(--text-secondary)] md:w-[10%]"
@@ -49,40 +49,15 @@ defineProps<{ groups: PostGroup[] }>()
             />
           </div>
 
-          <!-- 标题（无引用链接时退化为纯文本） -->
-          <a
-            v-if="post.link"
-            :href="post.link"
-            :aria-label="post.title"
-            target="_blank"
-            rel="noopener noreferrer"
-            :title="post.title"
-            class="w-[70%] overflow-hidden overflow-ellipsis whitespace-nowrap pr-8 text-left text-sm font-bold text-75 transition-all duration-200 group-hover:translate-x-1 group-hover:text-[var(--hilight-color)] md:max-w-full md:w-[70%]"
-          >
-            {{ post.title }}
-          </a>
+          <!-- 标题 -->
           <span
-            v-else
             :title="post.title"
             class="w-[70%] overflow-hidden overflow-ellipsis whitespace-nowrap pr-8 text-left text-sm font-bold text-75 transition-all duration-200 group-hover:translate-x-1 md:max-w-full md:w-[70%]"
           >
             {{ post.title }}
           </span>
-
-          <!-- 外链图标 -->
-          <div v-if="post.link" class="hidden justify-start gap-4 md:flex md:w-[10%]">
-            <a
-              :href="post.link"
-              target="_blank"
-              rel="noopener noreferrer"
-              :aria-label="`打开 ${post.title}`"
-              class="text-[var(--text-secondary)] transition hover:text-[var(--hilight-color)]"
-            >
-              <AppIcon name="arrow" :size="14" />
-            </a>
-          </div>
         </div>
-      </div>
+      </RouterLink>
     </section>
   </div>
 </template>

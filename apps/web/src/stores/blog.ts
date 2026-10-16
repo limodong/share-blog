@@ -1,21 +1,45 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { posts as allPosts } from '@blog/shared'
+import { postApi } from '@blog/shared'
 import type { Post, PostGroup } from '@blog/shared'
 
 /** 每页加载的文章数量（用于「查看更多」分页） */
 const PAGE_SIZE = 20
 
 export const useBlogStore = defineStore('blog', () => {
+  /** 全量文章（来自接口） */
+  const allPosts = ref<Post[]>([])
+  /** 加载状态 */
+  const loading = ref(false)
+  /** 加载错误信息 */
+  const error = ref('')
   /** 当前选中的分类 slug */
   const activeCategory = ref('all')
   /** 当前已展示的文章条数 */
   const visibleCount = ref(PAGE_SIZE)
 
+  let loaded = false
+
+  /** 拉取全量文章（首次调用时请求一次） */
+  async function fetchPosts(force = false): Promise<void> {
+    if (loaded && !force) return
+    loading.value = true
+    error.value = ''
+    try {
+      allPosts.value = await postApi.all({ status: 'published' })
+      loaded = true
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : '文章加载失败'
+      allPosts.value = []
+    } finally {
+      loading.value = false
+    }
+  }
+
   /** 按分类过滤后的文章 */
   const filteredPosts = computed<Post[]>(() => {
-    if (activeCategory.value === 'all') return allPosts
-    return allPosts.filter((p) => p.category === activeCategory.value)
+    if (activeCategory.value === 'all') return allPosts.value
+    return allPosts.value.filter((p) => p.category === activeCategory.value)
   })
 
   /** 当前页面展示的文章 */
@@ -54,12 +78,16 @@ export const useBlogStore = defineStore('blog', () => {
   }
 
   return {
+    allPosts,
+    loading,
+    error,
     activeCategory,
     visibleCount,
     filteredPosts,
     visiblePosts,
     hasMore,
     groupedPosts,
+    fetchPosts,
     setCategory,
     loadMore,
   }

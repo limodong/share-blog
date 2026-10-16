@@ -15,40 +15,22 @@ const routes: RouteRecordRaw[] = [
     meta: { title: '技术文章' },
   },
   {
+    path: '/blog/post/:id',
+    name: 'post-detail',
+    component: () => import('@/views/PostDetailView.vue'),
+    meta: { title: '文章详情' },
+  },
+  {
     path: '/blog/:slug',
     name: 'blog-category',
     component: () => import('@/views/BlogView.vue'),
     meta: { title: '技术文章' },
   },
   {
-    path: '/course',
-    name: 'course',
-    component: () => import('@/views/CourseView.vue'),
-    meta: { title: '付费课程' },
-  },
-  {
     path: '/grow',
     name: 'grow',
     component: () => import('@/views/GrowView.vue'),
     meta: { title: '个人成长' },
-  },
-  {
-    path: '/translation',
-    name: 'translation',
-    component: () => import('@/views/TranslationView.vue'),
-    meta: { title: '文档翻译' },
-  },
-  {
-    path: '/follow',
-    name: 'follow',
-    component: () => import('@/views/FollowView.vue'),
-    meta: { title: '平台专栏' },
-  },
-  {
-    path: '/sponsors',
-    name: 'sponsors',
-    component: () => import('@/views/SponsorsView.vue'),
-    meta: { title: '打赏赞助' },
   },
   {
     path: '/:pathMatch(.*)*',

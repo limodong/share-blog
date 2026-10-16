@@ -7,17 +7,19 @@ import { PlusOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons-
 import {
   ADMIN_PAGE_SIZE,
   CONTENT_STATUS_LABELS,
-  REAL_CATEGORIES,
+  categoryApi,
   getCategoryName,
   postApi,
 } from '@blog/shared'
-import type { ContentStatus, Post } from '@blog/shared'
+import type { Category, ContentStatus, Post } from '@blog/shared'
 
 const router = useRouter()
 
 const loading = ref(false)
 const rows = ref<Post[]>([])
 const total = ref(0)
+/** 分类列表（来自接口，用于筛选下拉） */
+const categories = ref<Category[]>([])
 
 const query = reactive({
   keyword: '',
@@ -52,6 +54,15 @@ async function fetchList(): Promise<void> {
     total.value = result.total
   } finally {
     loading.value = false
+  }
+}
+
+/** 加载分类（筛选下拉用） */
+async function loadCategories(): Promise<void> {
+  try {
+    categories.value = await categoryApi.real()
+  } catch {
+    categories.value = []
   }
 }
 
@@ -101,7 +112,10 @@ function handleDelete(record: Post): void {
   })
 }
 
-onMounted(fetchList)
+onMounted(() => {
+  fetchList()
+  loadCategories()
+})
 </script>
 
 <template>
@@ -109,7 +123,7 @@ onMounted(fetchList)
     <div class="toolbar">
       <a-input
         v-model:value="query.keyword"
-        placeholder="搜索标题或引用链接"
+        placeholder="搜索标题"
         allow-clear
         style="width: 240px"
         @press-enter="handleSearch"
@@ -119,7 +133,7 @@ onMounted(fetchList)
 
       <a-select v-model:value="query.category" style="width: 180px" placeholder="全部分类">
         <a-select-option value="">全部分类</a-select-option>
-        <a-select-option v-for="item in REAL_CATEGORIES" :key="item.slug" :value="item.slug">
+        <a-select-option v-for="item in categories" :key="item.slug" :value="item.slug">
           {{ item.name }}
         </a-select-option>
       </a-select>
@@ -156,17 +170,7 @@ onMounted(fetchList)
       <template #bodyCell="{ column, record }">
         <template v-if="column.key === 'title'">
           <div class="title-cell">
-            <a
-              v-if="record.link"
-              :href="record.link"
-              target="_blank"
-              rel="noopener"
-              class="title-cell__text"
-              :title="record.title"
-            >
-              {{ record.title }}
-            </a>
-            <span v-else class="title-cell__text" :title="record.title">{{ record.title }}</span>
+            <span class="title-cell__text" :title="record.title">{{ record.title }}</span>
             <a-tag v-if="record.content" color="blue" :bordered="false">原创</a-tag>
             <a-tag v-else :bordered="false">引用</a-tag>
           </div>

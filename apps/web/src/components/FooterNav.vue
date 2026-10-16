@@ -5,10 +5,7 @@ import type { IconName } from '@blog/shared'
 const items: { path: string; label: string; icon: IconName }[] = [
   { path: '/', label: '首页', icon: 'home' },
   { path: '/blog', label: '文章', icon: 'order' },
-  { path: '/course', label: '课程', icon: 'vip' },
   { path: '/grow', label: '成长', icon: 'life' },
-  { path: '/follow', label: '关注', icon: 'people' },
-  { path: '/sponsors', label: 'Sponsor', icon: 'heart' },
 ]
 </script>
 

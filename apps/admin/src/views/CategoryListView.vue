@@ -30,7 +30,7 @@ onMounted(async () => {
     <a-alert
       type="info"
       show-icon
-      message="分类来源于共享层常量（packages/shared/src/constants），展示端与管理后台共用同一份定义。"
+      message="分类与文章数均来自后端接口（blog_category 表）。新增分类需在后端维护。"
       style="margin-bottom: 16px"
     />
 

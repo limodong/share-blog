@@ -5,14 +5,11 @@
  * - types：领域模型
  * - constants：站点信息、分类、状态文案
  * - utils：日期格式化、分组、分页等纯函数
- * - data：种子数据
- * - api：HTTP 客户端与本地数据层
+ * - api：HTTP 客户端与业务数据层（全部走后端接口）
  */
 
 export * from './types'
 export * from './constants'
 export * from './utils'
-export * from './data/posts'
-export * from './data/moments'
 export * from './api/client'
 export * from './api/blog'

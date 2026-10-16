@@ -8,33 +8,27 @@ import type {
   Post,
 } from '../types'
 import { CATEGORIES, REAL_CATEGORIES } from '../constants'
-import { moments as seedMoments } from '../data/moments'
-import { posts as seedPosts } from '../data/posts'
-import { clone, nextId, paginate, sortByDateDesc } from '../utils'
+import { http } from './client'
 
 /**
- * 本地数据层（mock 后端）。
+ * 业务数据层。
  *
- * 目前项目没有真实服务端，这里用 localStorage 模拟持久化，
- * 让管理后台的增删改查可以完整跑通。后续接入真实接口时，
- * 只需把各方法内部替换为 request(...) 调用，函数签名保持不变。
+ * 全部走真实后端接口（share-blog-server）。接口契约见 `./client.ts`：
+ * 统一响应体 `{ code, message, data }`，成功码 200，拦截器已解包，
+ * 因此这里拿到的直接就是业务数据。
+ *
+ * 字段映射说明：后端 VO 的命名已对齐前端模型
+ * （`date` / `category` / `views` / `createdAt` / `updatedAt`），
+ * 这里无需再做转换。
  */
 
-const STORAGE_KEY = 'blog_admin_db_v1'
-
-interface DbShape {
-  posts: Post[]
-  moments: Moment[]
-}
+/* ------------------------------ 类型 ------------------------------ */
 
 export interface PostPayload {
   title: string
   date: string
   category: string
-  /** 引用链接（选填） */
-  link?: string
-  /** 文章正文，富文本 HTML（选填） */
-  content?: string
+  content: string
   summary?: string
   status?: ContentStatus
   views?: number
@@ -56,223 +50,159 @@ export interface PostQuery {
   pageSize?: number
 }
 
-function createSeed(): DbShape {
-  return {
-    posts: clone(seedPosts).map((item) => ({ ...item, status: item.status ?? 'published' })),
-    moments: clone(seedMoments).map((item) => ({ ...item, status: item.status ?? 'published' })),
-  }
-}
-
-function load(): DbShape {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (raw) return JSON.parse(raw) as DbShape
-  } catch {
-    /* 忽略解析失败，回退到种子数据 */
-  }
-  const seed = createSeed()
-  persist(seed)
-  return seed
-}
-
-function persist(db: DbShape): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(db))
-  } catch {
-    /* 存储不可用时静默降级为内存态 */
-  }
-}
-
-/** 模拟网络延迟 */
-function delay<T>(data: T, ms = 180): Promise<T> {
-  return new Promise((resolve) => setTimeout(() => resolve(data), ms))
-}
-
-function now(): string {
-  const d = new Date()
-  const p = (n: number) => (n < 10 ? `0${n}` : String(n))
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`
+export interface MomentQuery {
+  keyword?: string
+  status?: ContentStatus | ''
+  page?: number
+  pageSize?: number
 }
 
 /* ------------------------------ 文章 ------------------------------ */
 
 export const postApi = {
   /** 分页查询 */
-  async list(query: PostQuery = {}): Promise<PageResult<Post>> {
+  list(query: PostQuery = {}): Promise<PageResult<Post>> {
     const { keyword = '', category = '', status = '', page = 1, pageSize = 10 } = query
-    const db = load()
-
-    const filtered = sortByDateDesc(db.posts).filter((item) => {
-      const kw = keyword.toLowerCase()
-      const matchKeyword =
-        !keyword ||
-        item.title.toLowerCase().includes(kw) ||
-        (item.link ?? '').toLowerCase().includes(kw) ||
-        (item.summary ?? '').toLowerCase().includes(kw)
-      const matchCategory = !category || item.category === category
-      const matchStatus = !status || item.status === status
-      return matchKeyword && matchCategory && matchStatus
+    return http.get<PageResult<Post>>('/article/page', {
+      params: {
+        page,
+        pageSize,
+        // 空串会被后端当成有效筛选值，这里统一省略
+        keyword: keyword || undefined,
+        category: category || undefined,
+        status: status || undefined,
+      },
     })
-
-    return delay(paginate(filtered, page, pageSize))
   },
 
-  /** 全量列表（展示端 / 导出用） */
-  async all(): Promise<Post[]> {
-    return delay(sortByDateDesc(load().posts))
+  /** 全量列表（展示端时间轴用） */
+  all(params: { category?: string; status?: ContentStatus } = {}): Promise<Post[]> {
+    return http.get<Post[]>('/article/all', {
+      params: {
+        category: params.category && params.category !== 'all' ? params.category : undefined,
+        status: params.status,
+      },
+    })
   },
 
   /** 单条详情（编辑页回填用） */
-  async get(id: number): Promise<Post> {
-    const db = load()
-    const found = db.posts.find((item) => item.id === id)
-    if (!found) throw new Error(`文章不存在：${id}`)
-    return delay(found)
+  get(id: number): Promise<Post> {
+    return http.get<Post>(`/article/${id}`)
   },
 
-  async create(payload: PostPayload): Promise<Post> {
-    const db = load()
-    const post: Post = {
-      ...payload,
-      id: nextId(db.posts),
-      status: payload.status ?? 'published',
-      views: payload.views ?? 0,
-      createdAt: now(),
-      updatedAt: now(),
-    }
-    db.posts.push(post)
-    persist(db)
-    return delay(post)
+  create(payload: PostPayload): Promise<number> {
+    return http.post<number>('/article', payload)
   },
 
-  async update(id: number, payload: Partial<PostPayload>): Promise<Post> {
-    const db = load()
-    const index = db.posts.findIndex((item) => item.id === id)
-    if (index === -1) throw new Error(`文章不存在：${id}`)
-    const next = { ...db.posts[index], ...payload, updatedAt: now() }
-    db.posts[index] = next
-    persist(db)
-    return delay(next)
+  update(id: number, payload: PostPayload): Promise<void> {
+    return http.put<void>(`/article/${id}`, payload)
   },
 
-  async remove(id: number): Promise<void> {
-    const db = load()
-    db.posts = db.posts.filter((item) => item.id !== id)
-    persist(db)
-    await delay(null)
+  remove(id: number): Promise<void> {
+    return http.del<void>(`/article/${id}`)
   },
 }
 
 /* ------------------------------ 动态 ------------------------------ */
 
-export interface MomentQuery {
-  keyword?: string
-  page?: number
-  pageSize?: number
-}
-
 export const momentApi = {
-  async list(query: MomentQuery = {}): Promise<PageResult<Moment>> {
-    const { keyword = '', page = 1, pageSize = 10 } = query
-    const db = load()
-    const filtered = sortByDateDesc(db.moments).filter(
-      (item) => !keyword || item.content.includes(keyword),
-    )
-    return delay(paginate(filtered, page, pageSize))
+  list(query: MomentQuery = {}): Promise<PageResult<Moment>> {
+    const { keyword = '', status = '', page = 1, pageSize = 10 } = query
+    return http.get<PageResult<Moment>>('/moment/page', {
+      params: {
+        page,
+        pageSize,
+        keyword: keyword || undefined,
+        status: status || undefined,
+      },
+    })
   },
 
-  async all(): Promise<Moment[]> {
-    return delay(sortByDateDesc(load().moments))
+  /** 全量列表（展示端朋友圈用） */
+  all(): Promise<Moment[]> {
+    return http.get<Moment[]>('/moment/all')
   },
 
-  async create(payload: MomentPayload): Promise<Moment> {
-    const db = load()
-    const moment: Moment = {
-      ...payload,
-      id: nextId(db.moments),
-      favors: payload.favors ?? 0,
-      status: payload.status ?? 'published',
-      createdAt: now(),
-      updatedAt: now(),
-    }
-    db.moments.push(moment)
-    persist(db)
-    return delay(moment)
+  create(payload: MomentPayload): Promise<number> {
+    return http.post<number>('/moment', payload)
   },
 
-  async update(id: number, payload: Partial<MomentPayload>): Promise<Moment> {
-    const db = load()
-    const index = db.moments.findIndex((item) => item.id === id)
-    if (index === -1) throw new Error(`动态不存在：${id}`)
-    const next = { ...db.moments[index], ...payload, updatedAt: now() }
-    db.moments[index] = next
-    persist(db)
-    return delay(next)
+  update(id: number, payload: MomentPayload): Promise<void> {
+    return http.put<void>(`/moment/${id}`, payload)
   },
 
-  async remove(id: number): Promise<void> {
-    const db = load()
-    db.moments = db.moments.filter((item) => item.id !== id)
-    persist(db)
-    await delay(null)
+  remove(id: number): Promise<void> {
+    return http.del<void>(`/moment/${id}`)
   },
 }
 
 /* ------------------------------ 分类 ------------------------------ */
 
 export const categoryApi = {
-  /** 带内容数量的分类列表 */
-  async list(): Promise<Category[]> {
-    const db = load()
-    const list = REAL_CATEGORIES.map((item) => ({
-      ...item,
-      count: db.posts.filter((post) => post.category === item.slug).length,
-    }))
-    return delay(list)
+  /** 带内容数量的分类列表（来自后端统计） */
+  list(): Promise<Category[]> {
+    return http.get<Category[]>('/category/list')
   },
 
-  /** 全部分类（含「全部」伪分类） */
+  /**
+   * 全部分类（含「全部」伪分类）。
+   *
+   * 这是展示端分类标签的完整清单，属于站点配置而非业务数据，
+   * 仍取自共享常量，只有「文章数」才需要联网统计。
+   */
   all(): Category[] {
     return CATEGORIES
+  },
+
+  /** 真实分类（不含「全部」伪分类） */
+  real(): Category[] {
+    return REAL_CATEGORIES
   },
 }
 
 /* ------------------------------ 仪表盘 ------------------------------ */
 
 export const dashboardApi = {
-  async stats(): Promise<DashboardStat> {
-    const db = load()
-    return delay({
-      posts: db.posts.length,
-      moments: db.moments.length,
-      categories: REAL_CATEGORIES.length,
-      views: db.posts.reduce((sum, item) => sum + (item.views ?? 0), 0),
-    })
+  stats(): Promise<DashboardStat> {
+    return http.get<DashboardStat>('/dashboard/stats')
   },
 }
 
-/* ------------------------------ 鉴权（演示用） ------------------------------ */
+/* ------------------------------ 鉴权 ------------------------------ */
 
-const DEMO_ACCOUNT = { username: 'admin', password: 'admin123' }
+/** 后端登录响应（share-blog-server 的 LoginResponse） */
+interface LoginResult {
+  tokenName: string
+  tokenValue: string
+  userId: number
+  username: string
+  nickname: string
+  role: string
+}
 
 export const authApi = {
-  /** 演示登录：admin / admin123 */
+  /**
+   * 登录。成功后返回前端统一的 `AdminUser`（含 token）。
+   * token 的持久化由调用方（后台 auth store）负责。
+   */
   async login(username: string, password: string): Promise<AdminUser> {
-    if (username !== DEMO_ACCOUNT.username || password !== DEMO_ACCOUNT.password) {
-      throw new Error('用户名或密码错误')
+    const result = await http.post<LoginResult>('/auth/login', { username, password })
+    return {
+      id: result.userId,
+      username: result.username,
+      nickname: result.nickname ?? result.username,
+      role: result.role === 'admin' ? 'admin' : 'editor',
+      token: result.tokenValue,
     }
-    const user: AdminUser = {
-      id: 1,
-      username: 'admin',
-      nickname: '李末动',
-      role: 'admin',
-      token: `mock-token-${Date.now().toString(36)}`,
-    }
-    return delay(user)
   },
-}
 
-/** 重置本地数据为种子数据 */
-export function resetDatabase(): void {
-  persist(createSeed())
+  /** 当前登录用户信息 */
+  me(): Promise<AdminUser> {
+    return http.get<AdminUser>('/auth/me')
+  },
+
+  /** 登出 */
+  logout(): Promise<void> {
+    return http.post<void>('/auth/logout')
+  },
 }
