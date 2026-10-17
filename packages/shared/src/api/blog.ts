@@ -7,7 +7,7 @@ import type {
   PageResult,
   Post,
 } from '../types'
-import { CATEGORIES, REAL_CATEGORIES } from '../constants'
+import { CATEGORIES, registerCategories } from '../constants'
 import { http } from './client'
 
 /**
@@ -55,6 +55,16 @@ export interface MomentQuery {
   status?: ContentStatus | ''
   page?: number
   pageSize?: number
+}
+
+/** 分类新增 / 修改的提交体 */
+export interface CategoryPayload {
+  /** 展示名称 */
+  name: string
+  /** 分类标识，对应 /blog/:slug */
+  slug: string
+  /** 排序值，越小越靠前；不传则后端自动排到末尾 */
+  sortOrder?: number
 }
 
 /* ------------------------------ 文章 ------------------------------ */
@@ -139,24 +149,44 @@ export const momentApi = {
 /* ------------------------------ 分类 ------------------------------ */
 
 export const categoryApi = {
-  /** 带内容数量的分类列表（来自后端统计） */
-  list(): Promise<Category[]> {
-    return http.get<Category[]>('/category/list')
+  /**
+   * 带内容数量的分类列表（来自后端统计）。
+   *
+   * 顺带把结果同步到共享层的运行时注册表，供同步的 `getCategoryName()` 解析分类名。
+   */
+  async list(): Promise<Category[]> {
+    const list = await http.get<Category[]>('/category/list')
+    registerCategories(list)
+    return list
+  },
+
+  /** 新增分类，返回新分类主键 */
+  create(payload: CategoryPayload): Promise<number> {
+    return http.post<number>('/category', payload)
+  },
+
+  /** 修改分类 */
+  update(id: number, payload: CategoryPayload): Promise<void> {
+    return http.put<void>(`/category/${id}`, payload)
+  },
+
+  /** 删除分类（分类下有文章时后端会拒绝） */
+  remove(id: number): Promise<void> {
+    return http.del<void>(`/category/${id}`)
   },
 
   /**
    * 全部分类（含「全部」伪分类）。
    *
-   * 这是展示端分类标签的完整清单，属于站点配置而非业务数据，
-   * 仍取自共享常量，只有「文章数」才需要联网统计。
+   * 这是展示端分类标签的完整清单，属于站点配置而非业务数据，仍取自共享常量。
    */
   all(): Category[] {
     return CATEGORIES
   },
 
-  /** 真实分类（不含「全部」伪分类） */
-  real(): Category[] {
-    return REAL_CATEGORIES
+  /** 真实分类（不含「全部」伪分类），取自后端 */
+  real(): Promise<Category[]> {
+    return this.list()
   },
 }
 

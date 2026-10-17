@@ -58,10 +58,14 @@ export interface Moment {
 
 /** 博客分类 */
 export interface Category {
+  /** 分类主键（仅后端维护的真实分类有值，展示端静态分类为 undefined） */
+  id?: number
   /** slug，对应路由 /blog/:slug */
   slug: string
   /** 展示名称 */
   name: string
+  /** 排序值，越小越靠前 */
+  sortOrder?: number
   /** 该分类下的内容数量（统计用，可由接口回填） */
   count?: number
 }

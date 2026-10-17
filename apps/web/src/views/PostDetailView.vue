@@ -8,23 +8,25 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute } from 'vue-router'
-import { CATEGORIES, postApi } from '@blog/shared'
+import { postApi } from '@blog/shared'
 import type { Post } from '@blog/shared'
 import { useBlogStore } from '@/stores/blog'
 import ArticleBody from '@/components/ArticleBody.vue'
 
 const route = useRoute()
 const blog = useBlogStore()
-const { allPosts } = storeToRefs(blog)
+const { allPosts, categories } = storeToRefs(blog)
 
 const post = ref<Post | null>(null)
 const loading = ref(false)
 const error = ref('')
 
-/** 分类 slug → 展示名 */
-const categoryName = computed(
-  () => CATEGORIES.find((c) => c.slug === post.value?.category)?.name ?? '未分类',
-)
+/** 分类 slug → 展示名（走接口数据，后台改过分类名后这里同步；未匹配到则回退 slug） */
+const categoryName = computed(() => {
+  const slug = post.value?.category
+  if (!slug) return '未分类'
+  return categories.value.find((c) => c.slug === slug)?.name ?? slug
+})
 
 /** 中文日期：2026 年 01 月 08 日 */
 const prettyDate = computed(() => {
@@ -70,8 +72,9 @@ async function load(rawId: unknown): Promise<void> {
 watch(() => route.params.id, load, { immediate: true })
 
 onMounted(() => {
-  // 只为「上一篇 / 下一篇」准备数据，store 已加载过时不会重复请求
+  // 只为「上一篇 / 下一篇」与分类名准备数据，store 已加载过时不会重复请求
   blog.fetchPosts()
+  blog.fetchCategories()
 })
 </script>
 

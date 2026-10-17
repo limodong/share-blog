@@ -29,7 +29,8 @@ pnpm monorepo（pnpm 12.10.1，通过 corepack 提供）：
 | `postApi.get` | `GET /article/{id}` | 详情（浏览量 +1） |
 | `postApi.create/update/remove` | `POST/PUT/DELETE /article` | 需登录 |
 | `momentApi.list/all/create/update/remove` | `/moment/*` | 动态，`page\|all` 公开，写操作需登录 |
-| `categoryApi.list` | `GET /category/list` | 带 `count` 统计 |
+| `categoryApi.list` | `GET /category/list` | 带 `count` 统计；同时刷新共享层「运行时分类注册表」 |
+| `categoryApi.create/update/remove` | `POST/PUT/DELETE /category` | 需登录；`update/remove` 带 `/{id}` |
 | `dashboardApi.stats` | `GET /dashboard/stats` | `{posts,moments,categories,views}` |
 | `authApi.login/me/logout` | `/auth/login\|me\|logout` | 登录返回 `tokenValue` |
 
@@ -44,8 +45,27 @@ pnpm monorepo（pnpm 12.10.1，通过 corepack 提供）：
 - 分类在后端是**真实表 `blog_category`**，文章存 `category_id`；前端传 slug，后端 `resolveCategoryId()` 解析
 - `application.yml` 有 `jackson.default-property-inclusion: non_null` → VO 里可空字段要显式给空串/0，
   否则字段会从 JSON 里消失（前端按真值判断的地方会踩坑）
-- `categoryApi.all()/real()` 仍返回共享常量（前端分类标签是站点配置）；
-  只有 `categoryApi.list()` 的 `count` 走接口
+- **分类已可在后台增删改**（2026-10-16）：
+  - `CategoryVO` 含 `id` / `slug` / `name` / `sortOrder` / `count`；`Category` 类型同步补了可选 `id`/`sortOrder`
+  - `categoryApi.real()` 已改为**走后端 `/category/list`**（返回 `Promise<Category[]>`），
+    文章编辑器的分类下拉因此能拿到后台新建的分类
+  - `categoryApi.all()` 仍返回静态常量 `CATEGORIES`（展示端标签是站点配置）
+  - `getCategoryName()` 的解析顺序：**运行时注册表 → 静态 `CATEGORIES` → slug 兜底**。
+    注册表由 `registerCategories()` 在 `categoryApi.list()` 成功后被覆盖，
+    这样同步的 `getCategoryName()` 也能认出后台新增的分类名
+  - 后端规则：slug 唯一（归一化 trim+小写）、不传 `sortOrder` 自动排到末尾、
+    **`uncategory` 兜底分类不可删/不可改 slug**、**分类下有文章时拒绝删除**、
+    **删除是物理删除**（逻辑删除会让被删行一直占用 `uk_category_slug` 唯一索引）
+  - ⚠️ `CategoryServiceImpl` 注入的是 `ArticleMapper` 而非 `ArticleService`，避免循环依赖
+- **展示端分类已接到接口**（2026-10-16）：
+  - `apps/web/src/stores/blog.ts` 新增 `categories` / `categoryTabs` / `fetchCategories()`；
+    `categoryTabs` = `[{slug:'all',name:'全部'}, ...接口分类]`，供 `/blog` 顶部标签用
+  - `BlogView` 的标签改为 `v-for="cat in categoryTabs"`，`currentName` 也从 `categoryTabs` 解析；
+    页头副标题由写死的「5 个系列 · 118+ 篇」改为 `${categories.length} 个系列 · ${allPosts.length} 篇`，
+    分类为空时回退 `SITE_DESC`
+  - `PostDetailView` 的 `categoryName` 改为读 store 的 `categories`（**必须用响应式 ref**，
+    不能只靠共享层的运行时注册表 —— 那是普通数组，不可响应，会卡在旧值）
+  - `fetchCategories()` 失败时回退静态 `REAL_CATEGORIES`，保证标签栏结构不塌
 
 ### 环境配置（前端）
 
@@ -154,7 +174,8 @@ pnpm monorepo（pnpm 12.10.1，通过 corepack 提供）：
 - `IconName` 删掉了 `'vip'` / `'translate'` / `'people'` / `'heart'`（含 `AppIcon.vue` 的 path 分支）
   —— 以后加页面若要复用这几个图标，需重新补回类型与 SVG
 - **分类数据（`Category` / `CATEGORIES`）不受影响**，`BlogView` 的分类筛选照常工作
-  （`CATEGORIES` 仍在前端常量里作为分类标签清单；文章数统计走 `/category/list`）
+  —— 2026-10-16 起展示端标签已改为读后端 `/category/list`（`CATEGORIES` 常量仅作兜底），
+  后台增删分类展示端会同步变化
 - `apps/admin` 与这四页无任何关联，无需改动
 
 ## 展示端数据源（2026-10-14 起）

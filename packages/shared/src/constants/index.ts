@@ -32,7 +32,12 @@ export const CATEGORIES: Category[] = [
   { slug: 'uncategory', name: '单篇' },
 ]
 
-/** 不含「全部」的真实分类列表，后台管理使用 */
+/**
+ * 不含「全部」的真实分类列表（静态快照）。
+ *
+ * 分类已改为后端维护，这里保留仅作离线 / 接口不可用时的兜底参考，
+ * 运行时的分类清单请走 `categoryApi.list()`。
+ */
 export const REAL_CATEGORIES: Category[] = CATEGORIES.filter(
   (item) => item.slug !== CATEGORY_ALL,
 )
@@ -43,7 +48,26 @@ export const CONTENT_STATUS_LABELS: Record<ContentStatus, string> = {
   draft: '草稿',
 }
 
-/** 根据 slug 取分类名 */
+/**
+ * 运行时分类注册表。
+ *
+ * 分类已改为后端维护（`blog_category` 表），但 `getCategoryName()` 是同步函数、
+ * 被列表 / 预览等渲染路径直接调用，没法 await。这里用 `categoryApi.list()` 的结果
+ * 覆盖注册表，让后台新增的分类也能解析出中文名；未同步（或接口不可用）时回退到
+ * 上面的静态 `CATEGORIES`。
+ */
+const runtimeCategories: Category[] = []
+
+/** 用接口返回的分类覆盖运行时注册表（由 categoryApi 调用） */
+export function registerCategories(list: Category[]): void {
+  if (!list.length) return
+  runtimeCategories.splice(0, runtimeCategories.length, ...list)
+}
+
+/** 根据 slug 取分类名：优先后端分类，其次静态分类，最后回退 slug 本身 */
 export function getCategoryName(slug: string): string {
-  return CATEGORIES.find((item) => item.slug === slug)?.name ?? slug
+  const hit =
+    runtimeCategories.find((item) => item.slug === slug) ??
+    CATEGORIES.find((item) => item.slug === slug)
+  return hit?.name ?? slug
 }

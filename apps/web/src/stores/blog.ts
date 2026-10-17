@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { postApi } from '@blog/shared'
-import type { Post, PostGroup } from '@blog/shared'
+import { CATEGORY_ALL, REAL_CATEGORIES, categoryApi, postApi } from '@blog/shared'
+import type { Category, Post, PostGroup } from '@blog/shared'
 
 /** 每页加载的文章数量（用于「查看更多」分页） */
 const PAGE_SIZE = 20
@@ -9,6 +9,8 @@ const PAGE_SIZE = 20
 export const useBlogStore = defineStore('blog', () => {
   /** 全量文章（来自接口） */
   const allPosts = ref<Post[]>([])
+  /** 分类列表（来自接口，后台增删改后这里跟着变） */
+  const categories = ref<Category[]>([])
   /** 加载状态 */
   const loading = ref(false)
   /** 加载错误信息 */
@@ -19,6 +21,7 @@ export const useBlogStore = defineStore('blog', () => {
   const visibleCount = ref(PAGE_SIZE)
 
   let loaded = false
+  let categoriesLoaded = false
 
   /** 拉取全量文章（首次调用时请求一次） */
   async function fetchPosts(force = false): Promise<void> {
@@ -35,6 +38,24 @@ export const useBlogStore = defineStore('blog', () => {
       loading.value = false
     }
   }
+
+  /** 拉取分类（首次调用时请求一次） */
+  async function fetchCategories(force = false): Promise<void> {
+    if (categoriesLoaded && !force) return
+    try {
+      categories.value = await categoryApi.list()
+      categoriesLoaded = true
+    } catch {
+      // 接口不可用时退回静态分类，至少保证标签栏结构不塌
+      categories.value = REAL_CATEGORIES
+    }
+  }
+
+  /** 分类标签（含「全部」伪分类），供 /blog 顶部筛选使用 */
+  const categoryTabs = computed<Category[]>(() => [
+    { slug: CATEGORY_ALL, name: '全部' },
+    ...categories.value,
+  ])
 
   /** 按分类过滤后的文章 */
   const filteredPosts = computed<Post[]>(() => {
@@ -79,6 +100,8 @@ export const useBlogStore = defineStore('blog', () => {
 
   return {
     allPosts,
+    categories,
+    categoryTabs,
     loading,
     error,
     activeCategory,
@@ -88,6 +111,7 @@ export const useBlogStore = defineStore('blog', () => {
     hasMore,
     groupedPosts,
     fetchPosts,
+    fetchCategories,
     setCategory,
     loadMore,
   }

@@ -2,14 +2,24 @@
 import { computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
+import { SITE_DESC } from '@blog/shared'
 import { useBlogStore } from '@/stores/blog'
-import { CATEGORIES as categories } from '@blog/shared'
 import PageBanner from '@/components/PageBanner.vue'
 import PostTimeline from '@/components/PostTimeline.vue'
 
 const route = useRoute()
 const blog = useBlogStore()
-const { activeCategory, groupedPosts, hasMore, filteredPosts, loading, error } = storeToRefs(blog)
+const {
+  activeCategory,
+  allPosts,
+  categories,
+  categoryTabs,
+  groupedPosts,
+  hasMore,
+  filteredPosts,
+  loading,
+  error,
+} = storeToRefs(blog)
 
 /** 支持 /blog/:slug 直接定位到某个分类 */
 watch(
@@ -21,28 +31,36 @@ watch(
 )
 
 const currentName = computed(
-  () => categories.find((c) => c.slug === activeCategory.value)?.name ?? '全部',
+  () => categoryTabs.value.find((c) => c.slug === activeCategory.value)?.name ?? '全部',
+)
+
+/** 页头副标题：系列数与文章数都来自接口，避免写死文案与数据对不上 */
+const subtitle = computed(() =>
+  categories.value.length
+    ? `${categories.value.length} 个系列 · ${allPosts.value.length} 篇原创技术文章`
+    : SITE_DESC,
 )
 
 onMounted(() => {
   blog.fetchPosts()
+  blog.fetchCategories()
 })
 </script>
 
 <template>
   <PageBanner
     title="技术文章"
-    subtitle="5 个系列 · 118+ 篇原创技术文章"
+    :subtitle="subtitle"
     from="#2b48ff"
     to="#6a4cff"
   />
 
   <div class="px-4 py-6 md:px-10">
-    <!-- 分类标签 -->
+    <!-- 分类标签（来自接口，后台增删分类后这里同步变化） -->
     <ul
       class="mb-6 flex flex-row flex-wrap items-center justify-start gap-4 border-b border-b-[var(--content-border)] pb-5"
     >
-      <li v-for="cat in categories" :key="cat.slug" class="flex">
+      <li v-for="cat in categoryTabs" :key="cat.slug" class="flex">
         <RouterLink
           :to="cat.slug === 'all' ? '/blog' : `/blog/${cat.slug}`"
           class="cursor-pointer rounded-md px-3 py-2 text-center text-sm transition"
